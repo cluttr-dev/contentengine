@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cluttr — Content Engine v2</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap');
+
+  :root {
+    --blue: #0077FC;
+    --deep: #0032DB;
+    --black: #000;
+    --white: #fff;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', Arial, sans-serif;
+    background: #000;
+    color: #fff;
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── HEADER ── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 28px;
+    border-bottom: 1px solid #111;
+    flex-shrink: 0;
+  }
+
+  .logo svg { height: 24px; width: auto; }
+
+  .nav-tabs {
+    display: flex;
+    gap: 2px;
+    background: #0a0a0a;
+    border: 1px solid #1a1a1a;
+    border-radius: 8px;
+    padding: 3px;
+  }
+
+  .nav-tab {
+    padding: 6px 16px;
+    font-size: 12px;
+    font-weight: 600;
+    font-family: 'DM Sans', Arial, sans-serif;
+    border-radius: 5px;
+    border: none;
+    background: transparent;
+    color: #555;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.2px;
+  }
+  .nav-tab:hover { color: #aaa; }
+  .nav-tab.active { background: #fff; color: #000; }
+
+  .header-accent { height: 2px; background: linear-gradient(90deg, #0077FC, #0032DB 50%, transparent); flex-shrink: 0; }
+
+  /* ── PANELS ── */
+  .panels { flex: 1; overflow: hidden; display: flex; }
+
+  .panel { display: none; width: 100%; height: 100%; }
+  .panel.active { display: flex; }
+
+  /* ── CREATE PANEL ── */
+  #panel-create {
+    flex-direction: row;
+  }
+
+  .create-sidebar {
+    width: 280px;
+    border-right: 1px solid #111;
+    background: #030303;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    flex-shrink: 0;
+  }
+
+  .cs-section {
+    padding: 16px 18px;
+    border-bottom: 1px solid #0d0d0d;
+  }
+
+  .label {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 1.8px;
+    text-transform: uppercase;
+    color: #3a3a3a;
+    margin-bottom: 8px;
+  }
+
+  .toggle-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+  }
+
+  .tog {
+    padding: 8px;
+    border-radius: 6px;
+    border: 1px solid #1a1a1a;
+    background: transparent;
+    color: #555;
+    font-size: 11px;
+    font-weight: 600;
+    font-family: 'DM Sans', Arial, sans-serif;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s;
+    line-height: 1.4;
+  }
+  .tog:hover { border-color: #333; color: #aaa; }
+  .tog.active { border-color: var(--blue); background: #0077FC0D; color: #fff; }
+
+  .pill-row { display: flex; flex-direction: column; gap: 5px; }
+
+  .pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    border: 1px solid #1a1a1a;
+    background: transparent;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 500;
+    color: #555;
+    transition: all 0.15s;
+    text-align: left;
+    font-family: 'DM Sans', Arial, sans-serif;
+    width: 100%;
+  }
+  .pill:hover { border-color: #333; color: #aaa; }
+  .pill.active { border-color: var(--blue); color: #fff; background: #0077FC0D; }
+
+  .pill-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  .dot-build { background: var(--blue); }
+  .dot-reseller { background: #9B7BFF; }
+  .dot-experience { background: #00C48C; }
+
+  /* platform checks */
+  .plat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .plat {
+    display: flex; align-items: center; gap: 6px;
+    padding: 7px 9px; border-radius: 6px; border: 1px solid #1a1a1a;
+    background: transparent; cursor: pointer; font-size: 11px; font-weight: 500;
+    color: #555; transition: all 0.15s; user-select: none;
+  }
+  .plat:hover { border-color: #333; color: #aaa; }
+  .plat.on { border-color: var(--blue); color: #fff; background: #0077FC0D; }
+  .chk { width: 13px; height: 13px; border-radius: 3px; border: 1px solid #333; display: flex; align-items: center; justify-content: center; font-size: 8px; flex-shrink: 0; transition: all 0.15s; }
+  .plat.on .chk { background: var(--blue); border-color: var(--blue); color: #fff; }
+
+  /* inspiration picker */
+  .inspo-pick {
+    font-size: 11px; color: #555; padding: 8px 10px;
+    border: 1px solid #1a1a1a; border-radius: 6px; cursor: pointer;
+    transition: all 0.15s; background: transparent;
+    width: 100%; text-align: left; font-family: 'DM Sans', Arial, sans-serif;
+    font-weight: 500;
+  }
+  .inspo-pick:hover { border-color: #333; color: #aaa; }
+  .inspo-pick.selected { border-color: var(--blue); color: #fff; background: #0077FC0D; }
+
+  /* music picker */
+  .music-pick {
+    font-size: 11px; color: #555; padding: 8px 10px;
+    border: 1px solid #1a1a1a; border-radius: 6px; cursor: pointer;
+    transition: all 0.15s; background: transparent;
+    width: 100%; text-align: left; font-family: 'DM Sans', Arial, sans-serif;
+    font-weight: 500;
+  }
+  .music-pick:hover { border-color: #333; color: #aaa; }
+  .music-pick.selected { border-color: #00C48C; color: #fff; background: #00C48C08; }
+
+  /* ── MAIN CREATE AREA ── */
+  .create-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* idea strip */
+  .idea-strip {
+    border-bottom: 1px solid #111;
+    padding: 10px 20px;
+    background: #030303;
+    flex-shrink: 0;
+  }
+
+  .strip-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 8px;
+  }
+
+  .ideas-row {
+    display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px;
+  }
+  .ideas-row::-webkit-scrollbar { height: 2px; }
+  .ideas-row::-webkit-scrollbar-thumb { background: #1a1a1a; }
+
+  .idea-chip {
+    flex-shrink: 0;
+    background: #0a0a0a;
+    border: 1px solid #1a1a1a;
+    border-radius: 6px;
+    padding: 7px 10px;
+    cursor: pointer;
+    transition: all 0.15s;
+    min-width: 160px;
+    max-width: 200px;
+  }
+  .idea-chip:hover { border-color: #0077FC44; background: #0077FC05; }
+
+  .chip-pillar { font-size: 8px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 3px; }
+  .chip-pillar.build { color: var(--blue); }
+  .chip-pillar.reseller { color: #9B7BFF; }
+  .chip-pillar.experience { color: #00C48C; }
+  .chip-title { font-size: 11px; font-weight: 600; color: #bbb; line-height: 1.3; }
+
+  .refresh-btn {
+    display: flex; align-items: center; gap: 5px;
+    font-size: 11px; font-weight: 700; font-family: 'DM Sans', Arial, sans-serif;
+    color: var(--blue); background: transparent; border: 1px solid #0077FC33;
+    border-radius: 5px; padding: 4px 10px; cursor: pointer; transition: all 0.15s;
+    flex-shrink: 0;
+  }
+  .refresh-btn:hover { background: #0077FC0D; }
+  .refresh-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  /* input zone */
+  .input-zone {
+    padding: 14px 20px;
+    border-bottom: 1px solid #111;
+    flex-shrink: 0;
+  }
+
+  textarea {
+    width: 100%; background: #080808; border: 1px solid #1a1a1a;
+    border-radius: 7px; color: #fff; font-family: 'DM Sans', Arial, sans-serif;
+    font-size: 13px; line-height: 1.6; padding: 10px 13px;
+    resize: none; height: 80px; outline: none; transition: border-color 0.15s;
+  }
+  textarea::placeholder { color: #2a2a2a; }
+  textarea:focus { border-color: #0077FC33; }
+
+  .input-row { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+  .char-ct { font-size: 11px; color: #333; }
+
+  .gen-btn {
+    padding: 8px 20px; background: var(--blue); color: #fff; border: none;
+    border-radius: 6px; font-size: 13px; font-weight: 700;
+    font-family: 'DM Sans', Arial, sans-serif; cursor: pointer;
+    transition: all 0.15s;
+  }
+  .gen-btn:hover { background: var(--deep); transform: translateY(-1px); }
+  .gen-btn:disabled { background: #111; color: #333; cursor: not-allowed; transform: none; border: 1px solid #1a1a1a; }
+
+  /* output */
+  .output-zone { flex: 1; overflow-y: auto; padding: 16px 20px; }
+
+  .empty-s {
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; height: 100%; gap: 8px; color: #2a2a2a; text-align: center;
+  }
+  .empty-s p { font-size: 13px; color: #333; }
+  .empty-s span { font-size: 11px; }
+
+  .out-grid { display: flex; flex-direction: column; gap: 10px; }
+
+  .out-hdr { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+  .out-title { font-size: 11px; font-weight: 700; color: #444; letter-spacing: 0.5px; text-transform: uppercase; }
+
+  .badge { font-size: 9px; font-weight: 700; padding: 3px 9px; border-radius: 100px; letter-spacing: 0.5px; text-transform: uppercase; }
+  .b-build { background: #0077FC15; color: #0077FC; }
+  .b-reseller { background: #9B7BFF15; color: #9B7BFF; }
+  .b-experience { background: #00C48C15; color: #00C48C; }
+  .b-mixed { background: #FF8C4215; color: #FF8C42; }
+
+  .card { background: #080808; border: 1px solid #1a1a1a; border-radius: 7px; overflow: hidden; }
+
+  .card-hdr {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 9px 13px; border-bottom: 1px solid #0d0d0d; background: #0d0d0d;
+  }
+  .card-lbl { font-size: 9px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: #555; }
+
+  .copy-btn {
+    font-size: 10px; font-weight: 600; padding: 3px 8px; border-radius: 4px;
+    border: 1px solid #1a1a1a; background: transparent; color: #444; cursor: pointer;
+    transition: all 0.15s; font-family: 'DM Sans', Arial, sans-serif;
+  }
+  .copy-btn:hover { border-color: var(--blue); color: var(--blue); }
+  .copy-btn.done { border-color: #00C48C; color: #00C48C; }
+
+  .card-body { padding: 13px; }
+  .cb { margin-bottom: 10px; }
+  .cb:last-child { margin-bottom: 0; }
+  .clbl { font-size: 9px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: #3a3a3a; margin-bottom: 4px; }
+  .ctxt { font-size: 12px; line-height: 1.6; color: #aaa; white-space: pre-wrap; }
+  .chook { font-size: 14px; font-weight: 600; color: #fff; line-height: 1.5; }
+
+  .palmier-card { background: #080808; border: 1px solid #0077FC1a; border-radius: 7px; overflow: hidden; }
+  .p-hdr { display: flex; align-items: center; gap: 7px; padding: 9px 13px; border-bottom: 1px solid #0077FC0F; background: #0077FC06; }
+  .p-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--blue); }
+  .p-lbl { font-size: 9px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: var(--blue); flex: 1; }
+  .p-body { padding: 13px; }
+  .p-txt { font-size: 11px; line-height: 1.7; color: #666; font-family: 'SF Mono', monospace; white-space: pre-wrap; background: #0a0a0a; border-radius: 5px; padding: 10px; border: 1px solid #111; }
+
+  /* loading */
+  .loading { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 140px; gap: 12px; }
+  .spinner { width: 24px; height: 24px; border: 2px solid #1a1a1a; border-top-color: var(--blue); border-radius: 50%; animation: spin 0.7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spin-sm { width: 14px; height: 14px; border-width: 1.5px; }
+  .loading-txt { font-size: 11px; color: #444; }
+
+  /* ── INSPIRATION PANEL ── */
+  #panel-inspiration {
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .inspo-toolbar {
+    display: flex; align-items: center; gap: 10px;
+    padding: 14px 24px; border-bottom: 1px solid #111;
+    background: #030303; flex-shrink: 0;
+  }
+
+  .url-input {
+    flex: 1; background: #0a0a0a; border: 1px solid #1a1a1a;
+    border-radius: 6px; color: #fff; font-family: 'DM Sans', Arial, sans-serif;
+    font-size: 13px; padding: 8px 12px; outline: none; transition: border-color 0.15s;
+    height: auto; resize: none;
+  }
+  .url-input::placeholder { color: #333; }
+  .url-input:focus { border-color: #0077FC33; }
+
+  .add-btn {
+    padding: 8px 16px; background: var(--blue); color: #fff; border: none;
+    border-radius: 6px; font-size: 12px; font-weight: 700;
+    font-family: 'DM Sans', Arial, sans-serif; cursor: pointer; transition: all 0.15s;
+    white-space: nowrap; flex-shrink: 0;
+  }
+  .add-btn:hover { background: var(--deep); }
+  .add-btn:disabled { background: #111; color: #333; cursor: not-allowed; border: 1px solid #1a1a1a; }
+
+  .inspo-grid-wrap { flex: 1; overflow-y: auto; padding: 20px 24px; }
+
+  .inspo-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; gap: 8px; color: #2a2a2a; text-align: center; }
+  .inspo-empty p { font-size: 13px; color: #333; }
+
+  .inspo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+
+  .inspo-card {
+    background: #080808; border: 1px solid #1a1a1a; border-radius: 8px; overflow: hidden;
+    position: relative;
+  }
+
+  .inspo-thumb {
+    width: 100%; aspect-ratio: 16/9; background: #111;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; color: #333; position: relative; overflow: hidden;
+  }
+  .inspo-thumb.short-thumb { aspect-ratio: 9/16; max-height: 120px; }
+  .inspo-thumb img { width: 100%; height: 100%; object-fit: cover; }
+
+  .format-tag {
+    position: absolute; top: 6px; left: 6px;
+    font-size: 9px; font-weight: 700; letter-spacing: 0.8px;
+    padding: 2px 7px; border-radius: 3px;
+  }
+  .fmt-long { background: #0077FC; color: #fff; }
+  .fmt-short { background: #9B7BFF; color: #fff; }
+
+  .inspo-info { padding: 10px 12px; }
+  .inspo-title { font-size: 12px; font-weight: 600; color: #ccc; line-height: 1.4; margin-bottom: 4px; }
+  .inspo-channel { font-size: 10px; color: #444; margin-bottom: 6px; }
+  .inspo-style { font-size: 10px; color: #555; line-height: 1.5; }
+
+  .inspo-del {
+    position: absolute; top: 6px; right: 6px;
+    width: 22px; height: 22px; border-radius: 4px;
+    background: #000a; border: 1px solid #333; color: #666;
+    font-size: 11px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+  }
+  .inspo-del:hover { border-color: #ff4444; color: #ff4444; }
+
+  /* ── MUSIC PANEL ── */
+  #panel-music {
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .music-toolbar {
+    display: flex; align-items: center; gap: 10px;
+    padding: 14px 24px; border-bottom: 1px solid #111;
+    background: #030303; flex-shrink: 0; flex-wrap: wrap;
+  }
+
+  .music-name-in {
+    flex: 1; min-width: 140px; background: #0a0a0a; border: 1px solid #1a1a1a;
+    border-radius: 6px; color: #fff; font-family: 'DM Sans', Arial, sans-serif;
+    font-size: 12px; padding: 8px 12px; outline: none; transition: border-color 0.15s;
+    height: auto; resize: none;
+  }
+  .music-name-in::placeholder { color: #333; }
+  .music-name-in:focus { border-color: #00C48C33; }
+
+  .mood-sel {
+    background: #0a0a0a; border: 1px solid #1a1a1a; color: #888;
+    font-family: 'DM Sans', Arial, sans-serif; font-size: 12px;
+    padding: 8px 10px; border-radius: 6px; outline: none; cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .music-list-wrap { flex: 1; overflow-y: auto; padding: 20px 24px; }
+
+  .music-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; gap: 8px; color: #2a2a2a; text-align: center; }
+  .music-empty p { font-size: 13px; color: #333; }
+  .music-empty span { font-size: 11px; }
+
+  .music-list { display: flex; flex-direction: column; gap: 6px; }
+
+  .music-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 14px; background: #080808; border: 1px solid #1a1a1a;
+    border-radius: 7px; transition: border-color 0.15s;
+  }
+  .music-row:hover { border-color: #2a2a2a; }
+
+  .music-mood-tag {
+    font-size: 9px; font-weight: 700; letter-spacing: 0.8px;
+    padding: 2px 8px; border-radius: 3px; text-transform: uppercase; flex-shrink: 0;
+  }
+  .mood-hype { background: #0077FC20; color: #0077FC; }
+  .mood-chill { background: #00C48C20; color: #00C48C; }
+  .mood-emotional { background: #9B7BFF20; color: #9B7BFF; }
+  .mood-other { background: #FF8C4220; color: #FF8C42; }
+
+  .music-name { font-size: 13px; font-weight: 600; color: #ccc; flex: 1; }
+  .music-path { font-size: 10px; color: #333; font-family: monospace; }
+
+  .music-del {
+    width: 22px; height: 22px; border-radius: 4px; background: transparent;
+    border: 1px solid #1a1a1a; color: #444; font-size: 11px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; transition: all 0.15s;
+  }
+  .music-del:hover { border-color: #ff4444; color: #ff4444; }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 3px; height: 3px; }
+  ::-webkit-scrollbar-thumb { background: #1a1a1a; border-radius: 2px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+
+  /* api key bar */
+  .api-bar {
+    background: #0077FC08; border-bottom: 1px solid #0077FC15;
+    padding: 8px 28px; display: flex; align-items: center; gap: 10px; flex-shrink: 0;
+  }
+  .api-lbl { font-size: 10px; font-weight: 700; color: #0077FC; letter-spacing: 0.5px; flex-shrink: 0; }
+  .api-in {
+    flex: 1; background: transparent; border: none; color: #555;
+    font-family: monospace; font-size: 11px; outline: none; max-width: 320px;
+  }
+  .api-in::placeholder { color: #2a2a2a; }
+  .api-save {
+    font-size: 10px; font-weight: 700; padding: 3px 10px; border-radius: 4px;
+    border: 1px solid #0077FC33; background: transparent; color: var(--blue);
+    cursor: pointer; font-family: 'DM Sans', Arial, sans-serif; transition: all 0.15s;
+  }
+  .api-save:hover { background: #0077FC15; }
+  .api-status { font-size: 10px; color: #333; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <svg viewBox="0 0 220 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M22 6C13.2 6 6 13.2 6 22C6 30.8 13.2 38 22 38C27.2 38 31.8 35.4 34.8 31.4L29.2 27.6C27.4 30 24.9 31.5 22 31.5C17 31.5 13 27.5 13 22C13 16.5 17 12.5 22 12.5C24.9 12.5 27.4 14 29.2 16.4L34.8 12.6C31.8 8.6 27.2 6 22 6Z" fill="#0077FC"/>
+      <rect x="42" y="6" width="6" height="32" rx="3" fill="#0077FC"/>
+      <path d="M55 14V27C55 30.3 57.7 33 61 33C64.3 33 67 30.3 67 27V14H73V27C73 33.6 67.6 39 61 39C54.4 39 49 33.6 49 27V14H55Z" fill="#0077FC"/>
+      <rect x="82" y="6" width="6" height="32" rx="3" fill="#0077FC"/>
+      <rect x="76" y="14" width="18" height="6" rx="3" fill="#0077FC"/>
+      <rect x="103" y="6" width="6" height="32" rx="3" fill="#0077FC"/>
+      <rect x="97" y="14" width="18" height="6" rx="3" fill="#0077FC"/>
+      <path d="M118 14H124V18C126 15.8 129 14 133 14V20C129 20 124 22 124 28V38H118V14Z" fill="#0077FC"/>
+      <circle cx="142" cy="35" r="4" fill="#0077FC"/>
+      <text x="154" y="24" font-family="Arial" font-size="8" font-weight="700" fill="#0077FC" letter-spacing="1.5" opacity="0.4">CONTENT</text>
+      <text x="154" y="35" font-family="Arial" font-size="8" font-weight="700" fill="#0077FC" letter-spacing="1.5" opacity="0.4">ENGINE</text>
+    </svg>
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="switchTab('create')">Create</button>
+    <button class="nav-tab" onclick="switchTab('inspiration')">Inspiration</button>
+    <button class="nav-tab" onclick="switchTab('music')">Music</button>
+  </div>
+</header>
+
+<!-- API KEY BAR -->
+<div class="api-bar">
+  <div class="api-lbl">YT API</div>
+  <input class="api-in" id="ytApiKey" type="password" placeholder="Paste YouTube API key..." />
+  <button class="api-save" onclick="saveApiKey()">Save</button>
+  <span class="api-status" id="apiStatus"></span>
+</div>
+
+<div class="header-accent"></div>
+
+<div class="panels">
+
+  <!-- ── CREATE ── -->
+  <div class="panel active" id="panel-create">
+
+    <aside class="create-sidebar">
+
+      <div class="cs-section">
+        <div class="label">Format</div>
+        <div class="toggle-row">
+          <button class="tog active" onclick="setFormat('long',this)">Long<br><span style="font-size:9px;color:#444">YouTube 16:9</span></button>
+          <button class="tog" onclick="setFormat('short',this)">Short<br><span style="font-size:9px;color:#444">Vertical 9:16</span></button>
+        </div>
+      </div>
+
+      <div class="cs-section">
+        <div class="label">Content Pillar</div>
+        <div class="pill-row">
+          <button class="pill active" onclick="setPillar('build',this)"><div class="pill-dot dot-build"></div>Build</button>
+          <button class="pill" onclick="setPillar('reseller',this)"><div class="pill-dot dot-reseller"></div>Reseller</button>
+          <button class="pill" onclick="setPillar('experience',this)"><div class="pill-dot dot-experience"></div>Experience</button>
+        </div>
+      </div>
+
+      <div class="cs-section">
+        <div class="label">Post To</div>
+        <div class="plat-grid">
+          <div class="plat on" onclick="togglePlat(this,'youtube')"><div class="chk">✓</div>YouTube</div>
+          <div class="plat on" onclick="togglePlat(this,'tiktok')"><div class="chk">✓</div>TikTok</div>
+          <div class="plat on" onclick="togglePlat(this,'instagram')"><div class="chk">✓</div>Instagram</div>
+          <div class="plat on" onclick="togglePlat(this,'facebook')"><div class="chk">✓</div>Facebook</div>
+        </div>
+      </div>
+
+      <div class="cs-section">
+        <div class="label">Inspiration Video</div>
+        <div id="inspoPickList"><div style="font-size:11px;color:#333">No videos saved yet — add in Inspiration tab</div></div>
+      </div>
+
+      <div class="cs-section">
+        <div class="label">Music Track</div>
+        <div id="musicPickList"><div style="font-size:11px;color:#333">No tracks saved yet — add in Music tab</div></div>
+      </div>
+
+    </aside>
+
+    <div class="create-main">
+
+      <!-- idea strip -->
+      <div class="idea-strip">
+        <div class="strip-header">
+          <div class="label" style="margin:0">Video Ideas</div>
+          <button class="refresh-btn" id="refreshBtn" onclick="loadIdeas()">
+            <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M9 5C9 7.2 7.2 9 5 9C2.8 9 1 7.2 1 5C1 2.8 2.8 1 5 1" stroke="#0077FC" stroke-width="1.5" stroke-linecap="round"/><path d="M5 1L7 0V2L5 1Z" fill="#0077FC"/></svg>
+            New Ideas
+          </button>
+        </div>
+        <div class="ideas-row" id="ideasRow">
+          <div style="display:flex;align-items:center;gap:6px;color:#333;font-size:11px">
+            <div class="spinner spin-sm"></div> Loading...
+          </div>
+        </div>
+      </div>
+
+      <!-- input -->
+      <div class="input-zone">
+        <textarea id="contentInput" placeholder="Describe your clip, paste a transcript, or type your idea..." oninput="updateCount()"></textarea>
+        <div class="input-row">
+          <span class="char-ct" id="charCount">0 characters</span>
+          <button class="gen-btn" id="genBtn" onclick="generate()">Generate Content</button>
+        </div>
+      </div>
+
+      <!-- output -->
+      <div class="output-zone" id="outputZone">
+        <div class="empty-s">
+          <div style="font-size:32px;color:#111;font-weight:700">+</div>
+          <p>Describe your clip and hit Generate</p>
+          <span style="color:#2a2a2a">Captions, hooks, and Palmier briefs appear here</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── INSPIRATION ── -->
+  <div class="panel" id="panel-inspiration">
+    <div class="inspo-toolbar">
+      <input class="url-input" id="ytUrlInput" placeholder="Paste YouTube video or playlist URL..." style="height:36px" />
+      <button class="add-btn" id="addInspoBtn" onclick="addInspo()">Analyse Video</button>
+    </div>
+    <div class="inspo-grid-wrap" id="inspoWrap">
+      <div class="inspo-empty">
+        <div style="font-size:28px;color:#1a1a1a;font-weight:700">+</div>
+        <p>Paste a YouTube URL above</p>
+        <span style="font-size:11px;color:#2a2a2a">Shorts become vertical inspiration. Standard videos become long-form style references.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── MUSIC ── -->
+  <div class="panel" id="panel-music">
+    <div class="music-toolbar">
+      <input class="music-name-in" id="musicName" placeholder="Track name..." style="height:36px" />
+      <select class="mood-sel" id="musicMood">
+        <option value="hype">Hype</option>
+        <option value="chill">Chill</option>
+        <option value="emotional">Emotional</option>
+        <option value="other">Other</option>
+      </select>
+      <button class="add-btn" onclick="addTrack()" style="background:#00C48C">Add Track</button>
+    </div>
+    <div class="music-list-wrap">
+      <div class="music-empty" id="musicEmpty">
+        <div style="font-size:28px;color:#1a1a1a;font-weight:700">+</div>
+        <p>Add tracks from your iCloud Music folder</p>
+        <span>iCloud path: CLUTTR / 01 Media / Music</span>
+      </div>
+      <div class="music-list" id="musicList"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── STATE ──────────────────────────────────────────
+let selectedFormat = 'long';
+let selectedPillar = 'build';
+let selectedPlatforms = new Set(['youtube','tiktok','instagram','facebook']);
+let selectedInspoId = null;
+let selectedMusicId = null;
+let ytApiKey = '';
+
+// Persistent storage keys
+const KEYS = {
+  inspo: 'cluttr_inspo_v1',
+  music: 'cluttr_music_v1',
+  ytkey: 'cluttr_ytkey_v1'
+};
+
+// In-memory stores (loaded from storage on init)
+let inspoLibrary = [];
+let musicLibrary = [];
+
+// ── INIT ───────────────────────────────────────────
+async function init() {
+  try {
+    const ik = await window.storage.get(KEYS.inspo);
+    if (ik) inspoLibrary = JSON.parse(ik.value);
+  } catch(e) { inspoLibrary = []; }
+
+  try {
+    const mk = await window.storage.get(KEYS.music);
+    if (mk) musicLibrary = JSON.parse(mk.value);
+  } catch(e) { musicLibrary = []; }
+
+  try {
+    const yk = await window.storage.get(KEYS.ytkey);
+    if (yk) { ytApiKey = yk.value; document.getElementById('ytApiKey').value = '••••••••••••••••'; document.getElementById('apiStatus').textContent = 'Key saved'; }
+  } catch(e) {}
+
+  renderInspoGrid();
+  renderMusicList();
+  renderSidePickers();
+  loadIdeas();
+}
+
+// ── TABS ───────────────────────────────────────────
+function switchTab(tab) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-'+tab).classList.add('active');
+  event.currentTarget.classList.add('active');
+}
+
+// ── API KEY ────────────────────────────────────────
+async function saveApiKey() {
+  const val = document.getElementById('ytApiKey').value.trim();
+  if (!val || val.startsWith('•')) return;
+  ytApiKey = val;
+  await window.storage.set(KEYS.ytkey, val);
+  document.getElementById('ytApiKey').value = '••••••••••••••••';
+  document.getElementById('apiStatus').textContent = 'Saved';
+  setTimeout(() => document.getElementById('apiStatus').textContent = '', 2000);
+}
+
+// ── SIDEBAR CONTROLS ───────────────────────────────
+function setFormat(f, el) {
+  selectedFormat = f;
+  document.querySelectorAll('.tog').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function setPillar(p, el) {
+  selectedPillar = p;
+  document.querySelectorAll('.pill').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function togglePlat(el, p) {
+  if (selectedPlatforms.has(p)) { selectedPlatforms.delete(p); el.classList.remove('on'); el.querySelector('.chk').textContent = ''; }
+  else { selectedPlatforms.add(p); el.classList.add('on'); el.querySelector('.chk').textContent = '✓'; }
+}
+
+function updateCount() {
+  document.getElementById('charCount').textContent = document.getElementById('contentInput').value.length.toLocaleString() + ' characters';
+}
+
+// ── IDEA STRIP ─────────────────────────────────────
+async function loadIdeas() {
+  const btn = document.getElementById('refreshBtn');
+  const row = document.getElementById('ideasRow');
+  btn.disabled = true;
+  row.innerHTML = `<div style="display:flex;align-items:center;gap:6px;color:#333;font-size:11px"><div class="spinner spin-sm"></div> Generating...</div>`;
+
+  const inspoContext = inspoLibrary.length
+    ? `Saved inspiration videos: ${inspoLibrary.map(v => v.title).join(', ')}`
+    : '';
+
+  const prompt = `You are a content strategist for Cluttr, a New Zealand AI-powered reseller platform (like Uber for decluttering). Three pillars: Build (founder journey), Reseller (entrepreneur side), Experience (customer side). ${inspoContext}
+
+Generate 8 specific video ideas. Respond ONLY with JSON array, no markdown:
+[{"pillar":"build","title":"Short punchy title","format":"short"},...]
+Mix short/long. NZ-flavoured, authentic, real moments not concepts.`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'claude-sonnet-4-6', max_tokens: 1000, messages: [{ role: 'user', content: prompt }] })
+    });
+    const data = await res.json();
+    const text = data.content?.map(i => i.text||'').join('') || '';
+    const ideas = JSON.parse(text.replace(/```json|```/g,'').trim());
+    row.innerHTML = ideas.map(idea => `
+      <div class="idea-chip" onclick="useIdea('${escH(idea.title)}')">
+        <div class="chip-pillar ${idea.pillar}">${idea.pillar.toUpperCase()}</div>
+        <div class="chip-title">${escH(idea.title)}</div>
+      </div>`).join('');
+  } catch(e) {
+    row.innerHTML = `<div style="font-size:11px;color:#444">Failed — try again</div>`;
+  }
+  btn.disabled = false;
+}
+
+function useIdea(title) {
+  const ta = document.getElementById('contentInput');
+  ta.value = title; ta.focus(); updateCount();
+}
+
+// ── INSPIRATION LIBRARY ────────────────────────────
+async function addInspo() {
+  const url = document.getElementById('ytUrlInput').value.trim();
+  if (!url) return;
+  if (!ytApiKey) { alert('Add your YouTube API key in the bar above first.'); return; }
+
+  const btn = document.getElementById('addInspoBtn');
+  btn.disabled = true; btn.textContent = 'Analysing...';
+
+  try {
+    // Extract video ID
+    const videoId = extractYTId(url);
+    if (!videoId) throw new Error('Could not extract YouTube video ID');
+
+    // Fetch from YouTube API
+    const ytRes = await fetch(`https://www.googleapis.com/youtube/v3/videos?id=${videoId}&key=${ytApiKey}&part=snippet,contentDetails`);
+    const ytData = await ytRes.json();
+    const video = ytData.items?.[0];
+    if (!video) throw new Error('Video not found');
+
+    const title = video.snippet.title;
+    const channel = video.snippet.channelTitle;
+    const desc = video.snippet.description?.slice(0, 300) || '';
+    const thumb = video.snippet.thumbnails?.medium?.url || '';
+    const duration = video.contentDetails?.duration || '';
+
+    // Detect short vs long (PT60S or less = short)
+    const seconds = parseDuration(duration);
+    const isShort = seconds <= 60;
+
+    // AI style analysis
+    const aiRes = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6', max_tokens: 1000,
+        messages: [{ role: 'user', content: `Analyse this YouTube video for a content creator wanting to replicate its style for their startup Cluttr (NZ reseller platform).
+
+Title: ${title}
+Channel: ${channel}
+Description: ${desc}
+Type: ${isShort ? 'Short (vertical)' : 'Standard (horizontal)'}
+
+Respond ONLY with JSON, no markdown:
+{"hook_style":"...","pacing":"fast/medium/slow","transitions":"...","text_overlay_style":"...","structure":"...","replication_tips":"..."}` }]
+      })
+    });
+    const aiData = await aiRes.json();
+    const aiText = aiData.content?.map(i => i.text||'').join('') || '';
+    const style = JSON.parse(aiText.replace(/```json|```/g,'').trim());
+
+    const entry = { id: Date.now(), videoId, url, title, channel, thumb, isShort, style };
+    inspoLibrary.push(entry);
+    await window.storage.set(KEYS.inspo, JSON.stringify(inspoLibrary));
+    renderInspoGrid();
+    renderSidePickers();
+    document.getElementById('ytUrlInput').value = '';
+  } catch(e) {
+    alert('Error: ' + e.message);
+  }
+
+  btn.disabled = false; btn.textContent = 'Analyse Video';
+}
+
+function extractYTId(url) {
+  const patterns = [
+    /youtu\.be\/([a-zA-Z0-9_-]{11})/,
+    /youtube\.com\/watch\?v=([a-zA-Z0-9_-]{11})/,
+    /youtube\.com\/shorts\/([a-zA-Z0-9_-]{11})/,
+    /youtube\.com\/embed\/([a-zA-Z0-9_-]{11})/
+  ];
+  for (const p of patterns) { const m = url.match(p); if (m) return m[1]; }
+  return null;
+}
+
+function parseDuration(iso) {
+  const m = iso.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+  if (!m) return 999;
+  return (parseInt(m[1]||0)*3600) + (parseInt(m[2]||0)*60) + parseInt(m[3]||0);
+}
+
+function renderInspoGrid() {
+  const wrap = document.getElementById('inspoWrap');
+  if (!inspoLibrary.length) {
+    wrap.innerHTML = `<div class="inspo-empty"><div style="font-size:28px;color:#1a1a1a;font-weight:700">+</div><p>Paste a YouTube URL above</p><span style="font-size:11px;color:#2a2a2a">Shorts become vertical inspiration. Standard videos become long-form references.</span></div>`;
+    return;
+  }
+  wrap.innerHTML = `<div class="inspo-grid">${inspoLibrary.map(v => `
+    <div class="inspo-card">
+      <div class="inspo-thumb ${v.isShort ? 'short-thumb' : ''}">
+        ${v.thumb ? `<img src="${v.thumb}" alt="">` : 'No thumbnail'}
+        <div class="format-tag ${v.isShort ? 'fmt-short' : 'fmt-long'}">${v.isShort ? 'SHORT' : 'LONG'}</div>
+      </div>
+      <div class="inspo-info">
+        <div class="inspo-title">${escH(v.title)}</div>
+        <div class="inspo-channel">${escH(v.channel)}</div>
+        ${v.style ? `<div class="inspo-style">Hook: ${escH(v.style.hook_style)} · Pacing: ${escH(v.style.pacing)}</div>` : ''}
+      </div>
+      <button class="inspo-del" onclick="deleteInspo(${v.id})">✕</button>
+    </div>`).join('')}</div>`;
+}
+
+async function deleteInspo(id) {
+  inspoLibrary = inspoLibrary.filter(v => v.id !== id);
+  await window.storage.set(KEYS.inspo, JSON.stringify(inspoLibrary));
+  if (selectedInspoId === id) selectedInspoId = null;
+  renderInspoGrid();
+  renderSidePickers();
+}
+
+// ── MUSIC LIBRARY ──────────────────────────────────
+async function addTrack() {
+  const name = document.getElementById('musicName').value.trim();
+  const mood = document.getElementById('musicMood').value;
+  if (!name) return;
+
+  const track = { id: Date.now(), name, mood };
+  musicLibrary.push(track);
+  await window.storage.set(KEYS.music, JSON.stringify(musicLibrary));
+  document.getElementById('musicName').value = '';
+  renderMusicList();
+  renderSidePickers();
+}
+
+function renderMusicList() {
+  const list = document.getElementById('musicList');
+  const empty = document.getElementById('musicEmpty');
+  if (!musicLibrary.length) { empty.style.display = 'flex'; list.innerHTML = ''; return; }
+  empty.style.display = 'none';
+  list.innerHTML = musicLibrary.map(t => `
+    <div class="music-row">
+      <div class="music-mood-tag mood-${t.mood}">${t.mood}</div>
+      <div class="music-name">${escH(t.name)}</div>
+      <button class="music-del" onclick="deleteTrack(${t.id})">✕</button>
+    </div>`).join('');
+}
+
+async function deleteTrack(id) {
+  musicLibrary = musicLibrary.filter(t => t.id !== id);
+  await window.storage.set(KEYS.music, JSON.stringify(musicLibrary));
+  if (selectedMusicId === id) selectedMusicId = null;
+  renderMusicList();
+  renderSidePickers();
+}
+
+// ── SIDE PICKERS ───────────────────────────────────
+function renderSidePickers() {
+  // Inspo
+  const inspoList = document.getElementById('inspoPickList');
+  if (!inspoLibrary.length) {
+    inspoList.innerHTML = `<div style="font-size:11px;color:#333">No videos saved yet — add in Inspiration tab</div>`;
+  } else {
+    inspoList.innerHTML = inspoLibrary.map(v => `
+      <button class="inspo-pick ${selectedInspoId === v.id ? 'selected' : ''}" onclick="selectInspo(${v.id})">
+        <span style="color:${v.isShort ? '#9B7BFF' : '#0077FC'};font-size:9px;font-weight:700;letter-spacing:0.8px">${v.isShort ? 'SHORT' : 'LONG'}</span>
+        &nbsp;${escH(v.title.slice(0,40))}${v.title.length > 40 ? '...' : ''}
+      </button>`).join('');
+  }
+
+  // Music
+  const musicList = document.getElementById('musicPickList');
+  if (!musicLibrary.length) {
+    musicList.innerHTML = `<div style="font-size:11px;color:#333">No tracks saved yet — add in Music tab</div>`;
+  } else {
+    musicList.innerHTML = musicLibrary.map(t => `
+      <button class="music-pick ${selectedMusicId === t.id ? 'selected' : ''}" onclick="selectMusic(${t.id})">
+        <span style="color:#00C48C;font-size:9px;font-weight:700;letter-spacing:0.8px">${t.mood.toUpperCase()}</span>
+        &nbsp;${escH(t.name)}
+      </button>`).join('');
+  }
+}
+
+function selectInspo(id) {
+  selectedInspoId = selectedInspoId === id ? null : id;
+  renderSidePickers();
+}
+
+function selectMusic(id) {
+  selectedMusicId = selectedMusicId === id ? null : id;
+  renderSidePickers();
+}
+
+// ── GENERATE ───────────────────────────────────────
+async function generate() {
+  const input = document.getElementById('contentInput').value.trim();
+  if (!input) return;
+
+  const btn = document.getElementById('genBtn');
+  btn.disabled = true; btn.textContent = 'Generating...';
+
+  const outputZone = document.getElementById('outputZone');
+  outputZone.innerHTML = `<div class="loading"><div class="spinner"></div><div class="loading-txt">Building your content...</div></div>`;
+
+  const platforms = [...selectedPlatforms];
+  const inspoVideo = inspoLibrary.find(v => v.id === selectedInspoId);
+  const musicTrack = musicLibrary.find(t => t.id === selectedMusicId);
+
+  const pillarContext = {
+    build: 'founder building a startup, entrepreneurial journey, travel, events, behind-the-scenes of building Cluttr',
+    reseller: 'young reseller-entrepreneur working with Cluttr, day in the life, earnings, reselling process in New Zealand',
+    experience: 'customer decluttering experience, friendly pickup, before/after, getting cash for unwanted items'
+  }[selectedPillar];
+
+  const formatContext = selectedFormat === 'long'
+    ? 'YouTube long-form 16:9 (3–15 minutes). Title, full description, timestamps.'
+    : 'Vertical short-form 9:16 (15–60 seconds). Punchy, hook-first, fast cuts.';
+
+  const inspoContext = inspoVideo
+    ? `Inspiration video to replicate: "${inspoVideo.title}". Style: hook=${inspoVideo.style?.hook_style}, pacing=${inspoVideo.style?.pacing}, transitions=${inspoVideo.style?.transitions}, tips=${inspoVideo.style?.replication_tips}`
+    : '';
+
+  const musicContext = musicTrack
+    ? `Music track selected: "${musicTrack.name}" (mood: ${musicTrack.mood}). Location: iCloud Drive / CLUTTR / 01 Media / Music / ${musicTrack.name}`
+    : '';
+
+  const sys = `You are a content strategist for Cluttr, NZ AI-powered reseller platform.
+Pillar: ${pillarContext}
+Format: ${formatContext}
+${inspoContext}
+${musicContext}
+
+Respond ONLY with valid JSON, no markdown:
+{
+  "pillar_detected":"build|reseller|experience|mixed",
+  "content_summary":"one sentence",
+  "best_moment":"most shareable moment",
+  "palmier_prompt":"Detailed Palmier edit brief. Format ${selectedFormat==='short'?'9:16 vertical':'16:9 horizontal'}. ${inspoVideo?'Replicate the inspiration video style described above.':''} ${musicTrack?'Use track: '+musicTrack.name+' ('+musicTrack.mood+' mood). Specify where music drops, builds, cuts.':''} Include pacing, cuts, text overlays, transitions.",
+  "platforms":{
+    "youtube":{"title":"...","description":"...","tags":["tag1"],"hook":"..."},
+    "tiktok":{"caption":"...","hashtags":["#tag1"],"hook":"..."},
+    "instagram":{"caption":"...","hashtags":["#tag1"],"hook":"..."},
+    "facebook":{"caption":"...","hashtags":["#tag1"],"hook":"..."}
+  }
+}
+Only include platforms: ${platforms.join(', ')}`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'claude-sonnet-4-6', max_tokens: 1000, system: sys, messages: [{ role: 'user', content: `Raw content:\n\n${input}` }] })
+    });
+    const data = await res.json();
+    const text = data.content?.map(i => i.text||'').join('') || '';
+    const parsed = JSON.parse(text.replace(/```json|```/g,'').trim());
+    renderOutput(parsed, platforms);
+  } catch(e) {
+    outputZone.innerHTML = `<div class="empty-s"><div style="font-size:24px;color:#2a2a2a">!</div><p>Generation failed</p><span style="color:#2a2a2a">${e.message}</span></div>`;
+  }
+
+  btn.disabled = false; btn.textContent = 'Generate Content';
+}
+
+const PMETA = {
+  youtube:   { name: 'YouTube' },
+  tiktok:    { name: 'TikTok' },
+  instagram: { name: 'Instagram' },
+  facebook:  { name: 'Facebook' },
+};
+
+function badgeClass(p) { return {build:'b-build',reseller:'b-reseller',experience:'b-experience'}[p]||'b-mixed'; }
+function pillarName(p) { return {build:'Build',reseller:'Reseller',experience:'Experience'}[p]||p; }
+
+function renderOutput(data, platforms) {
+  const z = document.getElementById('outputZone');
+  let h = `<div class="out-grid">`;
+
+  h += `<div class="out-hdr"><div class="out-title">Generated</div><span class="badge ${badgeClass(data.pillar_detected)}">${pillarName(data.pillar_detected)}</span></div>`;
+
+  h += `<div class="card"><div class="card-hdr"><div class="card-lbl">Analysis</div></div><div class="card-body">
+    <div class="cb"><div class="clbl">Summary</div><div class="ctxt">${escH(data.content_summary)}</div></div>
+    <div class="cb"><div class="clbl">Best Moment</div><div class="chook">${escH(data.best_moment)}</div></div>
+  </div></div>`;
+
+  h += `<div class="palmier-card"><div class="p-hdr"><div class="p-dot"></div><div class="p-lbl">Palmier Edit Brief</div><button class="copy-btn" onclick="copyTxt(this,\`${escA(data.palmier_prompt)}\`)">Copy</button></div><div class="p-body"><div class="p-txt">${escH(data.palmier_prompt)}</div></div></div>`;
+
+  for (const platform of platforms) {
+    const meta = PMETA[platform];
+    const pd = data.platforms?.[platform];
+    if (!pd) continue;
+
+    if (platform === 'youtube') {
+      const tags = (pd.tags||[]).map(t=>`#${t}`).join(' ');
+      const full = `${pd.title}\n\n${pd.hook}\n\n${pd.description}\n\n${tags}`;
+      h += `<div class="card"><div class="card-hdr"><div class="card-lbl">${meta.name}</div><button class="copy-btn" onclick="copyTxt(this,\`${escA(full)}\`)">Copy</button></div><div class="card-body">
+        <div class="cb"><div class="clbl">Title</div><div class="chook">${escH(pd.title)}</div></div>
+        <div class="cb"><div class="clbl">Hook</div><div class="ctxt">${escH(pd.hook)}</div></div>
+        <div class="cb"><div class="clbl">Description</div><div class="ctxt">${escH(pd.description)}</div></div>
+        <div class="cb"><div class="clbl">Tags</div><div class="ctxt" style="color:#0077FC">${escH(tags)}</div></div>
+      </div></div>`;
+    } else {
+      const ht = (pd.hashtags||[]).join(' ');
+      const full = `${pd.hook}\n\n${pd.caption}\n\n${ht}`;
+      h += `<div class="card"><div class="card-hdr"><div class="card-lbl">${meta.name}</div><button class="copy-btn" onclick="copyTxt(this,\`${escA(full)}\`)">Copy</button></div><div class="card-body">
+        <div class="cb"><div class="clbl">Hook</div><div class="chook">${escH(pd.hook)}</div></div>
+        <div class="cb"><div class="clbl">Caption</div><div class="ctxt">${escH(pd.caption)}</div></div>
+        <div class="cb"><div class="clbl">Hashtags</div><div class="ctxt" style="color:#0077FC">${escH(ht)}</div></div>
+      </div></div>`;
+    }
+  }
+
+  h += `</div>`;
+  z.innerHTML = h;
+}
+
+function escH(s) { if(!s)return''; return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function escA(s) { if(!s)return''; return s.replace(/\\/g,'\\\\').replace(/`/g,'\\`').replace(/\$/g,'\\$'); }
+
+function copyTxt(btn, text) {
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = 'Copied'; btn.classList.add('done');
+    setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('done'); }, 2000);
+  });
+}
+
+init();
+</script>
+</body>
+</html>
